@@ -1,0 +1,78 @@
+// サイトの表示言語（JA / EN / 中文）。
+// 記事本文は日本語のまま。ナビ・自己紹介・日付など「骨格」だけを切り替える。
+// 選択は Cookie `locale` に保存され、サーバー側で言語ごとに描画される（切替時にちらつかない）。
+export type Locale = "ja" | "en" | "zh";
+
+export const LOCALE_COOKIE = "locale";
+
+export const locales: { code: Locale; label: string; lang: string }[] = [
+  { code: "ja", label: "JA", lang: "ja" },
+  { code: "en", label: "EN", lang: "en" },
+  { code: "zh", label: "中文", lang: "zh-Hant" },
+];
+
+export function getLocale(code: string | undefined): Locale {
+  return code === "en" || code === "zh" ? code : "ja";
+}
+
+const messages = {
+  ja: {
+    notes: "ノート",
+    about: "自己紹介",
+    empty: "まだノートはありません。",
+    back: "← ノート一覧へ戻る",
+    dm: "（DMまで）",
+    description:
+      "旅行業界で働く父親・クリスチャンが、旅・AI・信仰について実体験から書くノート",
+    intro: [
+      "42歳、父親",
+      "旅行業界で働くクリスチャン",
+      "プログラミング経験ゼロ。AIだけで自分のサイトも業務フローも作りました",
+      "神の国のために心を燃やしている方、旅×AIに関心のある方とつながりたいです",
+    ],
+  },
+  en: {
+    notes: "Notes",
+    about: "About",
+    empty: "No notes yet.",
+    back: "← All notes",
+    dm: "(DMs welcome)",
+    description:
+      "Notes from a father and Christian working in the travel industry, writing from experience about travel, AI, and faith.",
+    intro: [
+      "42, father",
+      "A Christian working in the travel industry",
+      "Zero programming experience. I built this site and my business workflows with AI alone",
+      "I'd love to connect with people whose hearts burn for the kingdom of God, and anyone interested in travel × AI",
+    ],
+  },
+  zh: {
+    notes: "筆記",
+    about: "關於我",
+    empty: "尚無筆記。",
+    back: "← 返回所有筆記",
+    dm: "（歡迎私訊）",
+    description: "一位在旅遊業工作的父親・基督徒，從親身經歷寫下旅遊、AI 與信仰的筆記。",
+    intro: [
+      "42歲，父親",
+      "在旅遊業工作的基督徒",
+      "零程式基礎，只靠 AI 做出了自己的網站和業務流程",
+      "想認識為神的國火熱的人，以及對旅遊×AI 有興趣的朋友",
+    ],
+  },
+};
+
+export type Messages = (typeof messages)[Locale];
+
+export function getMessages(locale: Locale): Messages {
+  return messages[locale];
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+// "2026-12-21" → ja/zh: 2026年12月21日 ／ en: Dec 21, 2026
+export function formatDate(date: string, locale: Locale): string {
+  const [y, m, d] = date.split("-").map(Number);
+  if (locale === "en") return `${MONTHS[m - 1]} ${d}, ${y}`;
+  return `${y}年${m}月${d}日`;
+}

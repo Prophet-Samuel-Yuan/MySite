@@ -39,30 +39,35 @@ npm run dev
 # → http://localhost:3000/notes
 ```
 
-## 仕組み
+## 画面の仕組み（Apple Notes 風の2ペイン）
 
-- `scripts/build-notes.mjs` が `content/notes/*.md` を読み、`content/notes.generated.json` を生成します。`next build` / `next dev` の起動時に自動で実行され、生成ファイルは Git に含めません
-- `app/notes/page.tsx` … トップページ（自己紹介・記事一覧・X と連絡先）
-- `app/notes/[slug]/page.tsx` … 記事本文
-- `components/sidebar.tsx` … サイドバー（About / Notes / X の3つだけ）
-- `config/site.ts` … サイト名・説明文・X の URL
+- **PC**：左サイドバー（🔴🟡🟢、タイトル、ノート一覧・選択中の項目は黄色、下部に X）＋ 右ペイン（自己紹介 or 記事本文、右上に言語切替）
+- **モバイル**：上部バー（🔴🟡🟢＋タイトル＋言語切替）＋ 1カラム。トップページの下に一覧、記事ページには「← 戻る」
+
+| ファイル | 役割 |
+|---|---|
+| `app/notes/layout.tsx` | 2ペインの骨格（モバイル上部バー、右ペインのツールバー） |
+| `components/sidebar.tsx` | PC の左サイドバー（🔴🟡🟢・タイトル・一覧・X） |
+| `components/notes-list.tsx` | ノート一覧（PC はサイドバー、モバイルはトップページ。選択中を黄色に） |
+| `components/locale-switch.tsx` | 右上の言語切替（JA · EN · 中文）。選択は Cookie に保存 |
+| `app/notes/page.tsx` | トップページ（自己紹介） |
+| `app/notes/[slug]/page.tsx` | 記事本文 |
+| `lib/i18n.ts` | 言語ごとの文言（ナビ・自己紹介・日付・説明文） |
+| `config/site.ts` | サイト名・X の URL |
+| `scripts/build-notes.mjs` | `content/notes/*.md` → `content/notes.generated.json` を生成（`next build` / `next dev` の起動時に自動実行。生成ファイルは Git に含めません） |
 
 ## 言語の方針
 
-読者は日本・英語圏・台湾の人です。記事本文は翻訳せず日本語のまま、サイトの「骨格」だけを誰にでも分かる形にしています（言語切り替えボタンはありません）。
-
-- ナビゲーションは英語（About / Notes / X）、日付は `2026.12.21` 表記
-- トップの自己紹介は、日本語（主）→ 英語 → 繁體中文 の順で並べて表示
-- 記事を多言語で書きたいときは、同じファイルに見出しをつけて併記してください（例: `## EN` / `## 中文`）
+読者は日本・英語圏・台湾の人です。記事本文は日本語のまま、**右上の JA · EN · 中文**でサイトの「骨格」（ナビ・自己紹介・日付・空状態）を切り替えます。選択は Cookie に保存され、次回から同じ言語で開きます。記事を多言語で書きたいときは、同じファイルに見出しをつけて併記してください（例: `## EN` / `## 中文`）。
 
 ## 変更するときの場所
 
 | 変えたいもの | 場所 |
 |---|---|
-| トップの自己紹介（4行） | `app/notes/page.tsx` の `intro.ja` |
-| 自己紹介の英語訳・繁體中文訳 | `app/notes/page.tsx` の `intro.en` / `intro.zh` |
-| サイト名・説明文（検索結果・OGP に使われる） | `config/site.ts` |
-| X のリンク | `config/site.ts` の `x` / `xHandle` |
+| トップの自己紹介（日 / 英 / 繁中） | `lib/i18n.ts` の `ja.intro` / `en.intro` / `zh.intro` |
+| ナビや空状態などの文言 | `lib/i18n.ts` の各言語ブロック |
+| サイト名・X の URL | `config/site.ts` |
+| 検索結果・OGP の説明文 | `lib/i18n.ts` の各言語の `description` |
 
 ## ライセンス
 
