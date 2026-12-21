@@ -5,7 +5,7 @@ export interface Note {
   title: string;
   date: string; // 投稿日 YYYY-MM-DD
   tags: string[];
-  excerpt: string; // 一覧カード・OGP 用の冒頭文
+  excerpt: string; // OGP 用の冒頭文
   html: string; // ビルド時に Markdown から変換済みの本文
 }
 
@@ -18,9 +18,4 @@ export function getAllNotes(): Note[] {
 
 export function getNoteBySlug(slug: string): Note | undefined {
   return notes.find((n) => n.slug === decodeURIComponent(slug));
-}
-
-// "2026-12-21" → "2026.12.21"（どの言語の読者にも読める表記）
-export function formatDate(date: string): string {
-  return date.replace(/-/g, ".");
 }
