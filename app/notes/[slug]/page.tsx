@@ -1,49 +1,82 @@
-import { getPublishedPosts, getPostBySlug } from '@/lib/airtable';
-import { notFound } from 'next/navigation';
+import Link from "next/link";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getAllNotes, getNoteBySlug, formatDate } from "@/lib/notes";
+import { siteConfig } from "@/config/site";
 
-// ✅ 这一行必须有
-export const runtime = 'edge';
+export const runtime = "edge";
+export const dynamicParams = false;
 
-// 1. 生成静态路由
-export async function generateStaticParams() {
-  const posts = await getPublishedPosts();
-  return posts.map((post) => ({
-    slug: post.slug,
-  }));
+export function generateStaticParams() {
+  return getAllNotes().map((note) => ({ slug: note.slug }));
 }
 
-// 2. 页面主函数
-export default async function NotePage({ params }: { params: { slug: string } }) {
-  const { slug } = params;
-  const post = await getPostBySlug(slug);
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}): Promise<Metadata> {
+  const note = getNoteBySlug(params.slug);
+  if (!note) return {};
+  const title = `${note.title}｜${siteConfig.title}`;
+  const description = note.excerpt;
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "article",
+      publishedTime: note.date,
+      url: `${siteConfig.url}/notes/${note.slug}`,
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description,
+    },
+  };
+}
 
-  if (!post) {
-    notFound();
-  }
+export default function NotePage({ params }: { params: { slug: string } }) {
+  const note = getNoteBySlug(params.slug);
+  if (!note) notFound();
 
   return (
-    <article className="max-w-3xl mx-auto px-8 py-8">
-      <header className="mb-8">
-        <h1 className="text-3xl font-semibold tracking-tight text-gray-900 dark:text-gray-100 mb-3">
-          {post.title}
+    <article>
+      <Link
+        href="/notes"
+        className="text-[13px] text-zinc-500 transition-colors hover:text-zinc-900"
+      >
+        ← Back
+      </Link>
+
+      <header className="mb-8 mt-6">
+        <h1 className="text-[22px] font-semibold leading-snug text-zinc-900 sm:text-2xl">
+          {note.title}
         </h1>
-        <div className="flex items-center gap-4 text-sm text-gray-500 dark:text-gray-400">
-          <time className="font-medium">{post.date}</time>
-          {post.tags && post.tags.length > 0 && (
-            <>
-              <span className="text-gray-300 dark:text-gray-600">•</span>
-              <span className="font-medium">
-                {post.tags.join(', ')}
-              </span>
-            </>
-          )}
-        </div>
+        <time dateTime={note.date} className="mt-2 block text-[13px] text-zinc-500">
+          {formatDate(note.date)}
+        </time>
       </header>
-      
-      <div 
-        className="prose prose-zinc prose-p:text-[17px] prose-p:leading-relaxed prose-headings:font-semibold prose-h1:text-2xl prose-h2:text-xl prose-h3:text-lg dark:prose-invert prose-p:text-gray-800 dark:prose-p:text-gray-200 prose-a:text-blue-600 dark:prose-a:text-blue-400 prose-a:no-underline hover:prose-a:underline prose-strong:font-semibold prose-code:text-sm prose-code:bg-gray-100 dark:prose-code:bg-gray-800 prose-code:px-1 prose-code:py-0.5 prose-code:rounded"
-        dangerouslySetInnerHTML={{ __html: post.content }} 
-      />
+
+      {/* 本文はビルド時に Markdown → HTML 変換済み（content/notes/*.md は自分で書いたものだけ） */}
+      <div className="prose" dangerouslySetInnerHTML={{ __html: note.html }} />
+
+      <footer className="mt-14 border-t border-zinc-200 pt-6 text-[14px] text-zinc-600">
+        <p>
+          X:{" "}
+          <a
+            href={siteConfig.x}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-zinc-900 underline decoration-zinc-300 underline-offset-4 transition-colors hover:decoration-zinc-900"
+          >
+            {siteConfig.xHandle}
+          </a>
+          <span className="ml-1 text-zinc-500">（DMまで / DM welcome）</span>
+        </p>
+      </footer>
     </article>
   );
 }

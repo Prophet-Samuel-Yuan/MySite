@@ -1,21 +1,19 @@
-import { getPublishedPosts } from '@/lib/airtable';
+import type { MetadataRoute } from "next";
+import { getAllNotes } from "@/lib/notes";
+import { siteConfig } from "@/config/site";
 
-// ✅ 这一行必须有
-export const runtime = 'edge';
+export const runtime = "edge";
 
-export default async function sitemap() {
-  const posts = await getPublishedPosts();
-  
-  const notes = posts.map((post) => ({
-    url: `https://你的域名/notes/${post.slug}`, // 这里不用太纠结域名，Cloudflare 会自动处理相对路径
-    lastModified: new Date(post.date),
-  }));
-
+export default function sitemap(): MetadataRoute.Sitemap {
   return [
     {
-      url: 'https://你的域名',
-      lastModified: new Date(),
+      url: `${siteConfig.url}/notes`,
+      changeFrequency: "weekly",
+      priority: 1,
     },
-    ...notes,
+    ...getAllNotes().map((note) => ({
+      url: `${siteConfig.url}/notes/${note.slug}`,
+      lastModified: note.date,
+    })),
   ];
 }
