@@ -1,63 +1,123 @@
-import { getPublishedPosts } from '@/lib/airtable';
-import Link from 'next/link';
-import { Metadata } from "next";
+import Link from "next/link";
+import { getAllNotes, formatDate } from "@/lib/notes";
+import { siteConfig } from "@/config/site";
 
-export const metadata: Metadata = {
-  title: "My Digital Garden",
-  description: "A collection of thoughts.",
+export const runtime = "edge";
+
+// トップに置く自己紹介。日本語が主で、その下に英語と繁體中文网を小さく添える（記事本文は翻訳しない）
+const intro = {
+  ja: [
+    "42歳、父親",
+    "旅行業界で働くクリスチャン",
+    "プログラミング経験ゼロ。AIだけで自分のサイトも業務フローも作りました",
+    "神の国のために心を燃やしている方、旅×AIに関心のある方とつながりたいです",
+  ],
+  en: [
+    "42, father",
+    "A Christian working in the travel industry",
+    "Zero programming experience. I built this site and my business workflows with AI alone",
+    "I'd love to connect with people whose hearts burn for the kingdom of God, and anyone interested in travel × AI",
+  ],
+  zh: [
+    "42歲，父親",
+    "在旅遊業工作的基督徒",
+    "零程式基礎，只靠 AI 做出了自己的網站和業務流程",
+    "想認識為神的國火熱的人，以及對旅遊×AI 有興趣的朋友",
+  ],
 };
 
-export default async function Home() {
-  // 1. 从 Airtable 获取数据
-  const posts = await getPublishedPosts();
-
-  // 2. 空状态处理
-  if (!posts || posts.length === 0) {
-    return <div className="p-10 text-gray-500">No posts yet. Check Airtable status.</div>;
-  }
-
-  // 3. 渲染列表
+function Lines({ lines }: { lines: string[] }) {
   return (
-    <main className="max-w-4xl mx-auto py-12 px-6">
-      <header className="mb-12">
-        <h1 className="text-3xl font-semibold tracking-tight text-gray-900 dark:text-gray-100 mb-2">
-          Notes
-        </h1>
-        <p className="text-gray-500 dark:text-gray-400">Thinking out loud.</p>
-      </header>
+    <>
+      {lines.map((line) => (
+        <span key={line} className="block">
+          {line}
+        </span>
+      ))}
+    </>
+  );
+}
 
-      <div className="grid gap-3">
-        {posts.map((post) => (
-          <Link 
-            key={post.id} 
-            href={`/notes/${post.slug}`}
-            className="group block"
-          >
-            <article className="rounded-xl bg-white/50 p-5 hover:bg-gray-50 transition-all duration-150 border border-gray-100 dark:border-gray-800 dark:bg-gray-900/50 dark:hover:bg-gray-800/50">
-              <div className="flex items-baseline justify-between gap-4">
-                <h2 className="text-[17px] font-semibold text-gray-900 dark:text-gray-100 group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors">
-                  {post.title}
-                </h2>
-                <time className="text-xs text-gray-400 font-medium shrink-0">
-                  {post.date}
-                </time>
-              </div>
-              {post.tags && post.tags.length > 0 && (
-                <div className="mt-2 flex gap-2">
-                  {post.tags.map((tag: string, index: number) => (
-                    <span 
-                      key={index}
-                      className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400"
+export default function NotesPage() {
+  const notes = getAllNotes();
+
+  return (
+    <div className="space-y-14">
+      {/* 自己紹介（日 → 英 → 繁中） */}
+      <section id="about" className="scroll-mt-20">
+        <h1 lang="ja" className="text-[17px] font-medium leading-[1.95] text-zinc-900 sm:text-lg">
+          <Lines lines={intro.ja} />
+        </h1>
+        <p lang="en" className="mt-5 text-[14px] leading-relaxed text-zinc-500">
+          <Lines lines={intro.en} />
+        </p>
+        <p lang="zh-Hant" className="mt-4 text-[14px] leading-relaxed text-zinc-500">
+          <Lines lines={intro.zh} />
+        </p>
+      </section>
+
+      {/* 越境ノート 一覧（新しい順） */}
+      <section id="notes" className="scroll-mt-20">
+        <h2 className="text-sm font-semibold tracking-wider text-zinc-500">越境ノート</h2>
+
+        {notes.length === 0 ? (
+          <div className="mt-4">
+            <p lang="ja" className="text-[15px] text-zinc-500">
+              まだノートはありません。
+            </p>
+            <p lang="en" className="mt-1 text-[13px] text-zinc-400">
+              No notes yet.
+            </p>
+            <p lang="zh-Hant" className="mt-1 text-[13px] text-zinc-400">
+              尚無筆記。
+            </p>
+          </div>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {notes.map((note) => {
+              return (
+                <li key={note.slug}>
+                  <Link
+                    href={`/notes/${note.slug}`}
+                    className="block rounded-lg border border-zinc-200 bg-white px-4 py-3.5 transition-colors hover:border-zinc-300 hover:bg-zinc-50"
+                  >
+                    <div className="text-[17px] font-medium leading-snug text-zinc-900">
+                      {note.title}
+                    </div>
+                    <time
+                      dateTime={note.date}
+                      className="mt-1 block text-[13px] text-zinc-500"
                     >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </article>
-          </Link>
-        ))}
-      </div>
-    </main>
+                      {formatDate(note.date)}
+                    </time>
+                    {note.excerpt && (
+                      <p className="mt-2 line-clamp-2 text-[14px] leading-relaxed text-zinc-500">
+                        {note.excerpt}
+                      </p>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* X と連絡先 */}
+      <footer id="contact" className="scroll-mt-20 border-t border-zinc-200 pt-6 text-[15px] leading-relaxed text-zinc-600">
+        <p>
+          X:{" "}
+          <a
+            href={siteConfig.x}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-zinc-900 underline decoration-zinc-300 underline-offset-4 transition-colors hover:decoration-zinc-900"
+          >
+            {siteConfig.xHandle}
+          </a>
+          <span className="ml-1 text-zinc-500">（DMまで / DM welcome）</span>
+        </p>
+      </footer>
+    </div>
   );
 }

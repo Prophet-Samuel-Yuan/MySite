@@ -37,3 +37,6 @@ next-env.d.ts
 
 # internal documentation
 IMPLEMENTATION.md
+
+# 記事一覧（content/notes/*.md からビルド時に自動生成）
+/content/notes.generated.json

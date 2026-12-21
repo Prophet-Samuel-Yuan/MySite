@@ -1,15 +1,27 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
+import { siteConfig, fullTitle } from "@/config/site";
 
-// 👇 关键：这一行必须有，而且全文件只能出现一次
-export const runtime = 'edge';
-
-const inter = Inter({ subsets: ["latin"] });
+// Cloudflare Pages で動かすために必須
+export const runtime = "edge";
 
 export const metadata: Metadata = {
-  title: "My Digital Garden",
-  description: "Thinking out loud.",
+  metadataBase: new URL(siteConfig.url),
+  title: fullTitle,
+  description: siteConfig.description,
+  openGraph: {
+    title: fullTitle,
+    description: siteConfig.description,
+    url: `${siteConfig.url}/notes`,
+    siteName: siteConfig.title,
+    locale: "ja_JP",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: fullTitle,
+    description: siteConfig.description,
+  },
 };
 
 export default function RootLayout({
@@ -18,10 +30,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        {children}
-      </body>
+    <html lang="ja">
+      <body className="min-h-screen bg-white text-zinc-800">{children}</body>
     </html>
   );
 }

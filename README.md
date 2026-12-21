@@ -1,226 +1,69 @@
-# [notes](https://alanagoyal.com/notes)
+# 越境ノート｜Samuel
 
-i'm obsessed with re-creating apple products. this one is a notes-inspired website that doubles as my personal website.
+旅行業界で働く父親・クリスチャンが、旅・AI・信仰について実体験から書くノート。
 
-## how it works
+Next.js 14 + Cloudflare Pages。記事はすべて `content/notes/` 内の Markdown ファイルです。データベースは使いません。
 
-### architecture
+## 記事を追加する（これだけ）
 
-the app uses a session-based architecture with two types of notes:
+1. `content/notes/` に `半角英数の名前.md` というファイルを置く
+   - 例：`content/notes/first-note.md`
+   - **ファイル名が URL になります**（`/notes/first-note`）。公開したあとは変えないでください
+2. ファイルの先頭に `title`（タイトル）と `date`（投稿日）を書き、その下に本文を Markdown で書く
 
-**public notes**: viewable by everyone, managed by the site owner. these appear on the public site and in the sidebar for all visitors.
+   ```md
+   ---
+   title: 記事のタイトル
+   date: 2026-12-21
+   ---
 
-**private notes**: anyone can create and view their own private notes. each browser session gets a unique session id (stored in localstorage) that links to the notes you create. only you can see and edit your private notes.
+   ここから本文。Markdown が使えます。
+   ```
 
-the app is built with:
-- **next.js 14** with app router for server-side rendering and static generation
-- **typescript** for type safety
-- **supabase** for database and authentication
-- **react-markdown** with github flavored markdown support
-- **tailwind css** for styling
+3. GitHub の `main` に反映する（コミットして push、または GitHub のページ上で「Add file → Create new file」）
 
-### backend
+これだけで Cloudflare Pages が自動でビルドして公開します（1〜2 分）。
 
-the app uses [supabase](https://supabase.com) for the postgresql database with row-level security policies to control access to public and private notes.
+### ルール
 
-**database schema**:
+- `date` は `YYYY-MM-DD` 形式の**投稿日**。一覧はこの日付の新しい順に並びます
+- `title` または `date` がないとビルドが失敗し、**前のバージョンのまま公開されます**（失敗してもサイトは壊れません）
+- タグは任意です。`tags: 旅, AI` のようにカンマ区切りで書けます
+- 画像は `public/` に置いて `![説明](/ファイル名.jpg)` で貼れます
 
-the `notes` table stores all notes with these fields:
-- `id` (uuid): unique identifier
-- `title` (text): note title
-- `content` (text): markdown content
-- `session_id` (uuid): links notes to browser sessions
-- `public` (boolean): controls visibility
-- `slug` (text): url-friendly identifier
-- `category` (text): optional categorization
-- `emoji` (text): note icon
-- `created_at` (timestamp): when the note was created
-
-### caching
-
-public notes are cached for 24 hours using next.js isr. private notes are always real-time.
-
-**to manually revalidate public notes**:
-
-set `REVALIDATE_TOKEN` in environment variables, then:
+## ローカルで確認する
 
 ```bash
-# revalidate sidebar (when adding/removing public notes)
-curl -X POST "https://yourdomain.com/notes/revalidate" \
-  -H "Content-Type: application/json" \
-  -H "x-revalidate-token: your-token" \
-  -d '{"layout": true}'
-
-# revalidate specific note (when updating content)
-curl -X POST "https://yourdomain.com/notes/revalidate" \
-  -H "Content-Type: application/json" \
-  -H "x-revalidate-token: your-token" \
-  -d '{"slug": "note-slug"}'
+npm install
+npm run dev
+# → http://localhost:3000/notes
 ```
 
-or redeploy on vercel to refresh all pages.
+## 仕組み
 
-## clone the repo
+- `scripts/build-notes.mjs` が `content/notes/*.md` を読み、`content/notes.generated.json` を生成します。`next build` / `next dev` の起動時に自動で実行され、生成ファイルは Git に含めません
+- `app/notes/page.tsx` … トップページ（自己紹介・記事一覧・X と連絡先）
+- `app/notes/[slug]/page.tsx` … 記事本文
+- `components/sidebar.tsx` … サイドバー（About / Notes / X の3つだけ）
+- `config/site.ts` … サイト名・説明文・X の URL
 
-`git clone https://github.com/alanagoyal/alanagoyal`
+## 言語の方針
 
-## set up the database
+読者は日本・英語圏・台湾の人です。記事本文は翻訳せず日本語のまま、サイトの「骨格」だけを誰にでも分かる形にしています（言語切り替えボタンはありません）。
 
-this project uses [supabase](https://supabase.com) as a backend. to set up the database:
+- ナビゲーションは英語（About / Notes / X）、日付は `2026.12.21` 表記
+- トップの自己紹介は、日本語（主）→ 英語 → 繁體中文 の順で並べて表示
+- 記事を多言語で書きたいときは、同じファイルに見出しをつけて併記してください（例: `## EN` / `## 中文`）
 
-1. create a [new project](https://database.new) and enter your project details
-2. wait for the database to launch
-3. navigate to the sql editor in the dashboard
-4. paste the sql from the [migration file](https://github.com/alanagoyal/alanagoyal/blob/main/supabase/migrations/20240710180237_initial.sql) into the sql editor and press run
+## 変更するときの場所
 
-alternatively, use the supabase cli to run migrations locally:
-```bash
-supabase db push
-```
+| 変えたいもの | 場所 |
+|---|---|
+| トップの自己紹介（4行） | `app/notes/page.tsx` の `intro.ja` |
+| 自己紹介の英語訳・繁體中文訳 | `app/notes/page.tsx` の `intro.en` / `intro.zh` |
+| サイト名・説明文（検索結果・OGP に使われる） | `config/site.ts` |
+| X のリンク | `config/site.ts` の `x` / `xHandle` |
 
-grab the project url and anon key from the api settings and put them in a new `.env.local` file in the root directory:
+## ライセンス
 
-```
-NEXT_PUBLIC_SUPABASE_URL="<your-supabase-url>"
-NEXT_PUBLIC_SUPABASE_ANON_KEY="<your-anon-key>"
-```
-
-## install dependencies
-
-`npm install`
-
-## run the app
-
-run the application in the command line and it will be available at http://localhost:3000.
-
-`npm run dev`
-
-## deploy
-
-deploy using [vercel](https://vercel.com)
-
-## markdown syntax for notes
-
-notes support github flavored markdown (gfm) with interactive features. here's what you can use:
-
-### headings
-
-```markdown
-# heading 1
-## heading 2
-### heading 3
-```
-
-### text formatting
-
-```markdown
-**bold text**
-*italic text*
-~~strikethrough~~
-`inline code`
-```
-
-### lists
-
-**unordered lists**:
-```markdown
-- item one
-- item two
-  - nested item
-  - another nested item
-```
-
-**ordered lists**:
-```markdown
-1. first item
-2. second item
-3. third item
-```
-
-### task lists (interactive)
-
-task lists are interactive - click checkboxes to toggle completion:
-
-```markdown
-- [ ] task to do
-- [x] completed task
-- [ ] another task
-```
-
-the app automatically updates the markdown when you click checkboxes, so your progress is saved.
-
-### tables
-
-create tables using standard markdown table syntax. tables render with a styled dark theme:
-
-```markdown
-| book | author | year read |
-|------|--------|-----------|
-| the great gatsby | f. scott fitzgerald | 2023 |
-| 1984 | george orwell | 2024 |
-```
-
-this renders as:
-
-| book | author | year read |
-|------|--------|-----------|
-| the great gatsby | f. scott fitzgerald | 2023 |
-| 1984 | george orwell | 2024 |
-
-**table features**:
-- white borders on dark background
-- properly padded cells
-- header row styling
-- responsive layout
-- supports links in cells
-
-### links
-
-```markdown
-[link text](https://example.com)
-```
-
-all links automatically open in new tabs for better navigation.
-
-### code blocks
-
-**inline code**: use backticks for `inline code`
-
-**code blocks**: use triple backticks for multi-line code
-````markdown
-```javascript
-function hello() {
-  console.log("hello world");
-}
-```
-````
-
-### blockquotes
-
-```markdown
-> this is a blockquote
-> it can span multiple lines
-```
-
-### images
-
-paste images directly into notes by copying any image (screenshot, file, etc.) and pressing `ctrl+v` (or `cmd+v` on mac). images are automatically uploaded to supabase storage and inserted as markdown.
-
-you can also manually add images:
-```markdown
-![alt text](image-url.jpg)
-```
-
-**supported formats**: jpeg, png, gif, webp (including animated gifs)
-**file size limit**: 5mb
-**images are automatically resized** to fit the note width while maintaining aspect ratio
-
-### horizontal rules
-
-```markdown
----
-```
-
-## license
-
-licensed under the [mit license](https://github.com/alanagoyal/alanagoyal/blob/main/LICENSE.md).
+MIT。もとにしたのは [alanagoyal/alanagoyal](https://github.com/alanagoyal/alanagoyal)（Alana Goyal、MIT ライセンス）。
