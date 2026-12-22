@@ -9,6 +9,7 @@ Next.js 14 + Cloudflare Pages。記事はすべて `content/notes/` 内の Markd
 1. `content/notes/` に `半角英数の名前.md` というファイルを置く
    - 例：`content/notes/first-note.md`
    - **ファイル名が URL になります**（`/notes/first-note`）。公開したあとは変えないでください
+   - 多言語にする場合は `first-note.ja.md` / `first-note.en.md` / `first-note.zh.md` と、同じ名前に言語サフィックスを付けて並べます（ja が原文。無い言語は ja にフォールバック）
 2. ファイルの先頭に `title`（タイトル）と `date`（投稿日）を書き、その下に本文を Markdown で書く
 
    ```md
@@ -55,6 +56,18 @@ npm run dev
 | `lib/i18n.ts` | 言語ごとの文言（ナビ・自己紹介・日付・説明文） |
 | `config/site.ts` | サイト名・X の URL |
 | `scripts/build-notes.mjs` | `content/notes/*.md` → `content/notes.generated.json` を生成（`next build` / `next dev` の起動時に自動実行。生成ファイルは Git に含めません） |
+| `scripts/notion-to-md.py` | Notion のブロック JSON から `.ja.md` を生成する変換スクリプト（Notion 同期用。`python3 scripts/notion-to-md.py input.json content/notes`） |
+
+## Notion からの同期（越境ノート）
+
+Notion の「越境ノート」ページ（毎日 1 サブページ、タイトル `YYYY-MM-DD｜題名`）が原文です。同期の流れ：
+
+1. Notion の子ページ一覧を取得し、新規・更新されたページだけ本文ブロックを取る（toggle / table の中身も）
+2. `scripts/notion-to-md.py` で `<日付>.ja.md` を生成（「返信」セクションはサイト版では落とす）
+3. 英語・繁體中文に翻訳して `<日付>.en.md` / `<日付>.zh.md` を書く（frontmatter は ja と同じ、title のみ翻訳）
+4. `npm run build` で確認 → GitHub へ push → Cloudflare Pages が自動デプロイ
+
+frontmatter の `notion_id` と `notion_edited` は、次回の同期で「更新されたかどうか」を判定するために使います。
 
 ## 言語の方針
 

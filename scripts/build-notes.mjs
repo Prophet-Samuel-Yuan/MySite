@@ -1,8 +1,10 @@
 // content/notes/*.md を読み込んで content/notes.generated.json を生成する。
 // next.config.mjs の読み込み時に実行されるので、`next build` / `next dev` のたびに自動で更新される。
 //
-// Markdown → HTML の変換もここ（ビルド時）で済ませる。
-// そのためブラウザ側に Markdown ライブラリを読み込む必要がなく、記事ページが軽い。
+// ファイル名の規則：
+//   <slug>.md                          … 1言語だけの記事（日本語として扱う）
+//   <slug>.ja.md / .en.md / .zh.md     … 同じ記事の多言語版（ja が原文・フォールバック）
+// Markdown → HTML の変換もここ（ビルド時）で済ませるので、ブラウザ側は軽い。
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,7 +25,7 @@ function toHtml(body) {
     .replace(/<img /g, '<img loading="lazy" decoding="async" ');
 }
 
-// 一覧カード・OGP 用に、本文の冒頭を平文にして切り出す
+// 一覧・OGP 用に、本文の冒頭を平文にして切り出す
 function toExcerpt(body, max = 120) {
   const text = body
     .replace(/```[\s\S]*?```/g, " ")
@@ -36,7 +38,7 @@ function toExcerpt(body, max = 120) {
   return text.length > max ? text.slice(0, max) + "…" : text;
 }
 
-// --- 区切りのフロントマター（title / date / tags）を最小限の書式で読む
+// --- 区切りのフロントマター（title / date / tags / notion_id ...）を最小限の書式で読む
 function parseFrontmatter(raw, file) {
   const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
   if (!m) {
@@ -60,6 +62,12 @@ function parseFrontmatter(raw, file) {
   return { meta, body: raw.slice(m[0].length) };
 }
 
+// 2026-12-15.ja.md → { slug: "2026-12-15", locale: "ja" } ／ first-note.md → { slug, locale: "ja" }
+function parseFileName(file) {
+  const m = file.match(/^(.+?)(?:\.(ja|en|zh))?\.md$/);
+  return m ? { slug: m[1], locale: m[2] || "ja" } : null;
+}
+
 export function buildNotes() {
   let files = [];
   try {
@@ -68,8 +76,12 @@ export function buildNotes() {
     // content/notes/ が無ければ 0 件として扱う
   }
 
-  const notes = files.map((file) => {
-    const slug = file.replace(/\.md$/, "");
+  const bySlug = new Map();
+
+  for (const file of files) {
+    const parsed = parseFileName(file);
+    if (!parsed) continue;
+    const { slug, locale } = parsed;
     const { meta, body } = parseFrontmatter(readFileSync(join(notesDir, file), "utf8"), file);
     if (!meta.title) {
       throw new Error(`content/notes/${file}: title がありません。先頭に「title: タイトル」を書いてください。`);
@@ -77,21 +89,32 @@ export function buildNotes() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date || "")) {
       throw new Error(`content/notes/${file}: date は「date: 2026-12-21」のように YYYY-MM-DD 形式で書いてください。`);
     }
-    const tags = meta.tags
-      ? meta.tags
-          .split(",")
-          .map((t) => t.trim())
-          .filter(Boolean)
-      : [];
-    return {
-      slug,
-      title: meta.title,
-      date: meta.date,
-      tags,
-      excerpt: toExcerpt(body),
-      html: toHtml(body),
-    };
-  });
+
+    let entry = bySlug.get(slug);
+    if (!entry) {
+      entry = {
+        slug,
+        date: meta.date,
+        tags: meta.tags
+          ? meta.tags
+              .split(",")
+              .map((t) => t.trim())
+              .filter(Boolean)
+          : [],
+        notionId: meta.notion_id || undefined,
+        locales: {},
+      };
+      bySlug.set(slug, entry);
+    } else if (entry.date !== meta.date) {
+      throw new Error(`content/notes/${file}: date が同じ slug の別ファイルと一致しません（${entry.date}）。`);
+    }
+    if (entry.locales[locale]) {
+      throw new Error(`content/notes/${file}: 同じ slug・言語のファイルが重複しています。`);
+    }
+    entry.locales[locale] = { title: meta.title, excerpt: toExcerpt(body), html: toHtml(body) };
+  }
+
+  const notes = [...bySlug.values()];
 
   // 投稿日の新しい順（同日は slug の降順）
   notes.sort((a, b) => {
@@ -107,5 +130,6 @@ export function buildNotes() {
 // `npm run notes` で単体実行したときのために出力する
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const notes = buildNotes();
-  console.log(`content/notes.generated.json を生成しました（${notes.length} 件）`);
+  const langFiles = notes.reduce((n, x) => n + Object.keys(x.locales).length, 0);
+  console.log(`content/notes.generated.json を生成しました（${notes.length} 件・${langFiles} 言語ファイル）`);
 }
