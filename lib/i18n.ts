@@ -19,6 +19,8 @@ const messages = {
   ja: {
     notes: "ノート",
     about: "自己紹介",
+    tsubuyaki: "つぶやき",
+    tsubuyakiEmpty: "まだありません。",
     empty: "まだノートはありません。",
     back: "← ノート一覧へ戻る",
     dm: "（DMまで）",
@@ -34,6 +36,8 @@ const messages = {
   en: {
     notes: "Notes",
     about: "About",
+    tsubuyaki: "Fleeting thoughts",
+    tsubuyakiEmpty: "Nothing yet.",
     empty: "No notes yet.",
     back: "← All notes",
     dm: "(DMs welcome)",
@@ -49,6 +53,8 @@ const messages = {
   zh: {
     notes: "筆記",
     about: "關於我",
+    tsubuyaki: "隨想",
+    tsubuyakiEmpty: "還沒有隨想。",
     empty: "尚無筆記。",
     back: "← 返回所有筆記",
     dm: "（歡迎私訊）",
@@ -75,4 +81,18 @@ export function formatDate(date: string, locale: Locale): string {
   const [y, m, d] = date.split("-").map(Number);
   if (locale === "en") return `${MONTHS[m - 1]} ${d}, ${y}`;
   return `${y}年${m}月${d}日`;
+}
+
+// "2026-12-22 09:30" → ja/zh: 2026年12月22日 9:30 ／ en: Dec 22, 2026, 9:30 AM（時刻は日本時間）
+export function formatDateTime(date: string, locale: Locale): string {
+  const [day, time] = date.split(" ");
+  const base = formatDate(day, locale);
+  if (!time) return base;
+  const [h, min] = time.split(":").map(Number);
+  if (locale === "en") {
+    const ampm = h < 12 ? "AM" : "PM";
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${base}, ${h12}:${String(min).padStart(2, "0")} ${ampm}`;
+  }
+  return `${base} ${h}:${String(min).padStart(2, "0")}`;
 }

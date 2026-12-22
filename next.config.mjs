@@ -1,9 +1,10 @@
-import { buildNotes } from "./scripts/build-notes.mjs";
+import { buildAll } from "./scripts/build-notes.mjs";
 
-// 記事（content/notes/*.md）を読み込んで content/notes.generated.json を生成する。
+// 記事（content/notes/*.md）とつぶやき（content/tsubuyaki/*.md）を読み込んで
+// content/*.generated.json を生成する。
 // この設定ファイルは next build / next dev の起動時に必ず読み込まれるので、
-// どこからビルドしても（Cloudflare Pages でも）記事が最新の状態になる。
-buildNotes();
+// どこからビルドしても（Cloudflare Pages でも）コンテンツが最新の状態になる。
+buildAll();
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -19,7 +20,7 @@ const nextConfig = {
         permanent: false,
       },
       {
-        source: "/:path((?!notes|api|_next|static|public|favicon\\.ico|sitemap\\.xml|robots\\.txt).*)",
+        source: "/:path((?!notes|tsubuyaki|api|_next|static|public|favicon\\.ico|sitemap\\.xml|robots\\.txt).*)",
         destination: "/notes/:path",
         permanent: true,
       },

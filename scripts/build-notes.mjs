@@ -1,8 +1,8 @@
-// content/notes/*.md を読み込んで content/notes.generated.json を生成する。
+// content/{notes,tsubuyaki}/*.md を読み込んで content/*.generated.json を生成する。
 // next.config.mjs の読み込み時に実行されるので、`next build` / `next dev` のたびに自動で更新される。
 //
-// ファイル名の規則：
-//   <slug>.md                          … 1言語だけの記事（日本語として扱う）
+// ファイル名の規則（両コレクション共通）：
+//   <slug>.md                          … 1言語だけ（日本語として扱う）
 //   <slug>.ja.md / .en.md / .zh.md     … 同じ記事の多言語版（ja が原文・フォールバック）
 // Markdown → HTML の変換もここ（ビルド時）で済ませるので、ブラウザ側は軽い。
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -11,8 +11,13 @@ import { fileURLToPath } from "node:url";
 import { marked } from "marked";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const notesDir = join(root, "content", "notes");
-const outFile = join(root, "content", "notes.generated.json");
+
+const COLLECTIONS = {
+  // ノート：タイトル必須、投稿日のみ（YYYY-MM-DD）
+  notes: { dir: join(root, "content", "notes"), out: join(root, "content", "notes.generated.json"), titleRequired: true },
+  // つぶやき：タイトル不要、日付に時刻を含めてよい（YYYY-MM-DD HH:MM、日本時間）
+  tsubuyaki: { dir: join(root, "content", "tsubuyaki"), out: join(root, "content", "tsubuyaki.generated.json"), titleRequired: false },
+};
 
 marked.setOptions({ gfm: true, breaks: false });
 
@@ -26,8 +31,8 @@ function toHtml(body) {
 }
 
 // 一覧・OGP 用に、本文の冒頭を平文にして切り出す
-function toExcerpt(body, max = 120) {
-  const text = body
+function toPlain(body) {
+  return body
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
@@ -35,6 +40,10 @@ function toExcerpt(body, max = 120) {
     .replace(/[#*_~`>|]/g, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function toExcerpt(body, max = 120) {
+  const text = toPlain(body);
   return text.length > max ? text.slice(0, max) + "…" : text;
 }
 
@@ -50,7 +59,7 @@ function parseFrontmatter(raw, file) {
     const idx = line.indexOf(":");
     if (idx === -1) {
       throw new Error(
-        `content/notes/${file}: フロントマターは「title: 値」の形で書いてください（問題のある行: "${line}"）`
+        `content/${file}: フロントマターは「title: 値」の形で書いてください（問題のある行: "${line}"）`
       );
     }
     const key = line.slice(0, idx).trim();
@@ -68,12 +77,17 @@ function parseFileName(file) {
   return m ? { slug: m[1], locale: m[2] || "ja" } : null;
 }
 
-export function buildNotes() {
+const DATE_RE = /^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?$/;
+
+function buildCollection(name) {
+  const { dir, out, titleRequired } = COLLECTIONS[name];
+  const rel = (file) => `${name}/${file}`;
+
   let files = [];
   try {
-    files = readdirSync(notesDir).filter((f) => f.endsWith(".md")).sort();
+    files = readdirSync(dir).filter((f) => f.endsWith(".md")).sort();
   } catch {
-    // content/notes/ が無ければ 0 件として扱う
+    // ディレクトリが無ければ 0 件として扱う
   }
 
   const bySlug = new Map();
@@ -82,12 +96,16 @@ export function buildNotes() {
     const parsed = parseFileName(file);
     if (!parsed) continue;
     const { slug, locale } = parsed;
-    const { meta, body } = parseFrontmatter(readFileSync(join(notesDir, file), "utf8"), file);
-    if (!meta.title) {
-      throw new Error(`content/notes/${file}: title がありません。先頭に「title: タイトル」を書いてください。`);
+    const { meta, body } = parseFrontmatter(readFileSync(join(dir, file), "utf8"), rel(file));
+    let title = meta.title || "";
+    if (!title) {
+      if (titleRequired) {
+        throw new Error(`content/${rel(file)}: title がありません。先頭に「title: タイトル」を書いてください。`);
+      }
+      title = toPlain(body).slice(0, 30) || slug; // つぶやきは冒頭をタイトル代わりに
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date || "")) {
-      throw new Error(`content/notes/${file}: date は「date: 2026-12-21」のように YYYY-MM-DD 形式で書いてください。`);
+    if (!DATE_RE.test(meta.date || "")) {
+      throw new Error(`content/${rel(file)}: date は「date: 2026-12-21」または「date: 2026-12-21 09:30」の形で書いてください。`);
     }
 
     let entry = bySlug.get(slug);
@@ -106,30 +124,45 @@ export function buildNotes() {
       };
       bySlug.set(slug, entry);
     } else if (entry.date !== meta.date) {
-      throw new Error(`content/notes/${file}: date が同じ slug の別ファイルと一致しません（${entry.date}）。`);
+      throw new Error(`content/${rel(file)}: date が同じ slug の別ファイルと一致しません（${entry.date}）。`);
     }
     if (entry.locales[locale]) {
-      throw new Error(`content/notes/${file}: 同じ slug・言語のファイルが重複しています。`);
+      throw new Error(`content/${rel(file)}: 同じ slug・言語のファイルが重複しています。`);
     }
-    entry.locales[locale] = { title: meta.title, excerpt: toExcerpt(body), html: toHtml(body) };
+    entry.locales[locale] = { title, excerpt: toExcerpt(body), html: toHtml(body) };
   }
 
-  const notes = [...bySlug.values()];
+  const items = [...bySlug.values()];
 
   // 投稿日の新しい順（同日は slug の降順）
-  notes.sort((a, b) => {
+  items.sort((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;
     return a.slug < b.slug ? 1 : -1;
   });
 
-  mkdirSync(dirname(outFile), { recursive: true });
-  writeFileSync(outFile, JSON.stringify(notes, null, 2) + "\n");
-  return notes;
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, JSON.stringify(items, null, 2) + "\n");
+  return items;
 }
 
-// `npm run notes` で単体実行したときのために出力する
+export function buildNotes() {
+  return buildCollection("notes");
+}
+
+export function buildTsubuyaki() {
+  return buildCollection("tsubuyaki");
+}
+
+export function buildAll() {
+  buildNotes();
+  buildTsubuyaki();
+}
+
+// `node scripts/build-notes.mjs` で単体実行したときのために出力する
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const notes = buildNotes();
-  const langFiles = notes.reduce((n, x) => n + Object.keys(x.locales).length, 0);
-  console.log(`content/notes.generated.json を生成しました（${notes.length} 件・${langFiles} 言語ファイル）`);
+  for (const name of Object.keys(COLLECTIONS)) {
+    const items = buildCollection(name);
+    const langFiles = items.reduce((n, x) => n + Object.keys(x.locales).length, 0);
+    console.log(`content/${name}.generated.json を生成しました（${items.length} 件・${langFiles} 言語ファイル）`);
+  }
 }

@@ -31,6 +31,10 @@ export function NotesList({
           <span className="truncate text-[13px] font-semibold leading-snug text-gray-900">{t.about}</span>
         </Link>
       )}
+      {/* つぶやき（ちょっと思ったこと）。PC・モバイルともに一覧の上に置く */}
+      <Link href="/tsubuyaki" className={rowClass(pathname === "/tsubuyaki")}>
+        <span className="truncate text-[13px] font-semibold leading-snug text-gray-900">{t.tsubuyaki}</span>
+      </Link>
       {showAbout && <div className="my-1 border-t border-black/10" aria-hidden="true" />}
       {showAbout && (
         <h2 className="px-3 pb-1 pt-2 text-[11px] font-semibold tracking-wide text-gray-500">{t.notes}</h2>

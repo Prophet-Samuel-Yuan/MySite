@@ -39,4 +39,4 @@ next-env.d.ts
 IMPLEMENTATION.md
 
 # 記事一覧（content/notes/*.md からビルド時に自動生成）
-/content/notes.generated.json
+/content/*.generated.json

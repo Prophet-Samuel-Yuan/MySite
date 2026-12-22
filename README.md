@@ -55,8 +55,17 @@ npm run dev
 | `app/notes/[slug]/page.tsx` | 記事本文 |
 | `lib/i18n.ts` | 言語ごとの文言（ナビ・自己紹介・日付・説明文） |
 | `config/site.ts` | サイト名・X の URL |
-| `scripts/build-notes.mjs` | `content/notes/*.md` → `content/notes.generated.json` を生成（`next build` / `next dev` の起動時に自動実行。生成ファイルは Git に含めません） |
+| `scripts/build-notes.mjs` | `content/notes/*.md` と `content/tsubuyaki/*.md` → `content/*.generated.json` を生成（`next build` / `next dev` の起動時に自動実行。生成ファイルは Git に含めません） |
 | `scripts/notion-to-md.py` | Notion のブロック JSON から `.ja.md` を生成する変換スクリプト（Notion 同期用。`python3 scripts/notion-to-md.py input.json content/notes`） |
+
+## つぶやき（Fleeting thoughts / 隨想）
+
+サイドバーの「自己紹介」の下にある行。ちょっと思ったことを短く載せる場所で、`/tsubuyaki` に新しい順で並びます（一番上が最新）。
+
+- `content/tsubuyaki/<YYYY-MM-DD-HHMM>.ja.md`（＋ `.en.md` / `.zh.md`）に 1 件 = 3 ファイル。時刻は日本時間
+- frontmatter は `date: 2026-12-22 09:30` だけ（タイトル不要）。本文は普通の Markdown（改行・リンク可）
+- 翻訳が無い言語は日本語を表示（ノートと同じ仕組み）
+- Grok に送って更新してもらう場合の手順は `docs/grok-tsubuyaki-task.md`
 
 ## Notion からの同期（越境ノート）
 

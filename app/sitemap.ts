@@ -11,6 +11,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1,
     },
+    {
+      url: `${siteConfig.url}/tsubuyaki`,
+      changeFrequency: "weekly",
+      priority: 0.6,
+    },
     ...getAllNotes().map((note) => ({
       url: `${siteConfig.url}/notes/${note.slug}`,
       lastModified: note.date,
