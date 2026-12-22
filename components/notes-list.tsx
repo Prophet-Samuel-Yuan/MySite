@@ -3,17 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getMessages, formatDate, type Locale } from "@/lib/i18n";
-
-type Row = { slug: string; title: string; date: string };
+import type { NoteRow } from "@/lib/notes";
 
 // Apple Notes 風のノート一覧。PC は左サイドバー、モバイルはトップページに表示する。
-// 現在開いている項目は黄色くハイライトする。
+// 現在開いている項目は黄色くハイライトする。タイトルは画面の言語に合わせて切り替わる。
 export function NotesList({
   notes,
   locale,
   showAbout = true,
 }: {
-  notes: Row[];
+  notes: NoteRow[];
   locale: Locale;
   showAbout?: boolean;
 }) {
@@ -40,7 +39,9 @@ export function NotesList({
         const href = `/notes/${note.slug}`;
         return (
           <Link key={note.slug} href={href} className={rowClass(pathname === href)}>
-            <span className="truncate text-[13px] font-semibold leading-snug text-gray-900">{note.title}</span>
+            <span className="truncate text-[13px] font-semibold leading-snug text-gray-900">
+              {note.titles[locale]}
+            </span>
             <span className="text-[12px] text-gray-500">{formatDate(note.date, locale)}</span>
           </Link>
         );

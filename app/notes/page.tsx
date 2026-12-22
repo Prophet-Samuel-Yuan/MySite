@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { getAllNotes } from "@/lib/notes";
+import { getAllNotes, toNoteRow } from "@/lib/notes";
 import { getLocale, getMessages, LOCALE_COOKIE } from "@/lib/i18n";
 import { NotesList } from "@/components/notes-list";
 import { siteConfig } from "@/config/site";
@@ -10,7 +10,7 @@ export const runtime = "edge";
 export default function NotesPage() {
   const locale = getLocale(cookies().get(LOCALE_COOKIE)?.value);
   const t = getMessages(locale);
-  const notes = getAllNotes().map(({ slug, title, date }) => ({ slug, title, date }));
+  const notes = getAllNotes().map(toNoteRow);
 
   return (
     <div>

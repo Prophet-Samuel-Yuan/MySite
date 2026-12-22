@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getAllNotes } from "@/lib/notes";
+import { getAllNotes, toNoteRow } from "@/lib/notes";
 import { getMessages, type Locale } from "@/lib/i18n";
 import { NotesList } from "./notes-list";
 import { siteConfig, fullTitle } from "@/config/site";
@@ -18,7 +18,7 @@ export function TrafficLights() {
 // PC 用の左サイドバー（Apple Notes 風）：🔴🟡🟢、タイトル、ノート一覧、下部に X
 export function Sidebar({ locale }: { locale: Locale }) {
   const t = getMessages(locale);
-  const notes = getAllNotes().map(({ slug, title, date }) => ({ slug, title, date }));
+  const notes = getAllNotes().map(toNoteRow);
 
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden w-80 flex-col border-r border-black/10 bg-[#F2F2F7] sm:flex">
