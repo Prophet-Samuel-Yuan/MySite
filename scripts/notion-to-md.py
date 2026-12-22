@@ -148,6 +148,8 @@ def main(input_json, out_dir):
         else:
             date, subject = page.get("date", ""), title
         md = blocks_to_md(page.get("blocks", []), page.get("children", {}))
+        # Notion の本文は「2026-12-15」だけの行で始まることがある。frontmatter の date と重複するので落とす
+        md = re.sub(r"^\s*\d{4}-\d{2}-\d{2}\s*\n+", "", md)
         fm = (
             "---\n"
             f"title: {subject}\n"

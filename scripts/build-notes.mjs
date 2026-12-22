@@ -113,23 +113,28 @@ function buildCollection(name) {
       entry = {
         slug,
         date: meta.date,
-        tags: meta.tags
-          ? meta.tags
-              .split(",")
-              .map((t) => t.trim())
-              .filter(Boolean)
-          : [],
-        notionId: meta.notion_id || undefined,
+        tags: [],
+        pinned: false,
+        notionId: undefined,
         locales: {},
       };
       bySlug.set(slug, entry);
     } else if (entry.date !== meta.date) {
       throw new Error(`content/${rel(file)}: date が同じ slug の別ファイルと一致しません（${entry.date}）。`);
     }
+    // pinned / tags / notion_id はどの言語ファイルに書いてあってもよい（ja を優先）
+    const authoritative = locale === "ja";
+    if (meta.pinned !== undefined && (authoritative || !entry.pinned)) entry.pinned = meta.pinned === "true";
+    if (meta.tags && (authoritative || entry.tags.length === 0)) {
+      entry.tags = meta.tags.split(",").map((t) => t.trim()).filter(Boolean);
+    }
+    if (meta.notion_id && (authoritative || !entry.notionId)) entry.notionId = meta.notion_id;
     if (entry.locales[locale]) {
       throw new Error(`content/${rel(file)}: 同じ slug・言語のファイルが重複しています。`);
     }
-    entry.locales[locale] = { title, excerpt: toExcerpt(body), html: toHtml(body) };
+    // 本文の先頭が日付だけの行（Notion からの取り込みで残りがち）なら、表示の日付と重複するので落とす
+    const cleanBody = body.replace(/^\s*\d{4}-\d{2}-\d{2}\s*\n+/, "");
+    entry.locales[locale] = { title, excerpt: toExcerpt(cleanBody), html: toHtml(cleanBody) };
   }
 
   const items = [...bySlug.values()];

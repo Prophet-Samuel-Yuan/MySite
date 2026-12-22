@@ -10,8 +10,9 @@ export interface NoteLocale {
 
 export interface Note {
   slug: string; // ファイル名（URL になる）
-  date: string; // 投稿日 YYYY-MM-DD
+  date: string; // 投稿日 YYYY-MM-DD（つぶやきは時刻付き）
   tags: string[];
+  pinned?: boolean; // frontmatter「pinned: true」→ サイドバーの Pinned グループに表示
   notionId?: string; // Notion 同期由来の記事
   locales: Partial<Record<Locale, NoteLocale>>;
 }
@@ -19,7 +20,9 @@ export interface Note {
 export interface NoteRow {
   slug: string;
   date: string;
+  pinned: boolean;
   titles: Record<Locale, string>; // 画面の言語に合わせて選ぶ（無い言語は ja にフォールバック済み）
+  excerpts: Record<Locale, string>; // 一覧の 2 行目（日付の横）
 }
 
 // 生成時に投稿日の新しい順へ並び替え済み
@@ -46,10 +49,16 @@ export function toNoteRow(note: Note): NoteRow {
   return {
     slug: note.slug,
     date: note.date,
+    pinned: Boolean(note.pinned),
     titles: {
       ja: localize(note, "ja").title,
       en: localize(note, "en").title,
       zh: localize(note, "zh").title,
+    },
+    excerpts: {
+      ja: localize(note, "ja").excerpt,
+      en: localize(note, "en").excerpt,
+      zh: localize(note, "zh").excerpt,
     },
   };
 }

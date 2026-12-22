@@ -19,6 +19,7 @@ const messages = {
   ja: {
     notes: "ノート",
     about: "自己紹介",
+    pinned: "ピン留め",
     tsubuyaki: "つぶやき",
     tsubuyakiEmpty: "まだありません。",
     empty: "まだノートはありません。",
@@ -36,6 +37,7 @@ const messages = {
   en: {
     notes: "Notes",
     about: "About",
+    pinned: "Pinned",
     tsubuyaki: "Fleeting thoughts",
     tsubuyakiEmpty: "Nothing yet.",
     empty: "No notes yet.",
@@ -53,6 +55,7 @@ const messages = {
   zh: {
     notes: "筆記",
     about: "關於我",
+    pinned: "置頂",
     tsubuyaki: "隨想",
     tsubuyakiEmpty: "還沒有隨想。",
     empty: "尚無筆記。",
@@ -75,6 +78,25 @@ export function getMessages(locale: Locale): Messages {
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS_FULL = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+// "2026-12" → ja/zh: 2026年12月 ／ en: December 2026（サイドバーの月別見出し）
+export function formatMonth(month: string, locale: Locale): string {
+  const [y, m] = month.split("-").map(Number);
+  if (locale === "en") return `${MONTHS_FULL[m - 1]} ${y}`;
+  return `${y}年${m}月`;
+}
+
+// "2026-12-22" → ja/zh: 2026/12/22 ／ en: 12/22/2026（一覧の行に短く表示。Apple Notes 風）
+export function formatDateShort(date: string, locale: Locale): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const mm = String(m).padStart(2, "0");
+  const dd = String(d).padStart(2, "0");
+  return locale === "en" ? `${mm}/${dd}/${y}` : `${y}/${mm}/${dd}`;
+}
 
 // "2026-12-21" → ja/zh: 2026年12月21日 ／ en: Dec 21, 2026
 export function formatDate(date: string, locale: Locale): string {

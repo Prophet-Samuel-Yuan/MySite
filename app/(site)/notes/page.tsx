@@ -38,7 +38,6 @@ export default function NotesPage() {
 
       {/* モバイルのみ：ノート一覧（PC は左サイドバー） */}
       <section className="mt-10 border-t border-black/10 pt-4 sm:hidden">
-        <h2 className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-gray-500">{t.notes}</h2>
         <NotesList notes={notes} locale={locale} showAbout={false} />
       </section>
     </div>
