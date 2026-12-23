@@ -26,7 +26,7 @@ export function Sidebar({ locale }: { locale: Locale }) {
         <TrafficLights />
       </div>
       <div className="px-4 pb-3 pt-1">
-        <Link href="/notes" className="text-[15px] font-semibold tracking-tight text-gray-900">
+        <Link href="/notes" className="text-[22px] font-bold tracking-tight text-gray-900">
           {fullTitle}
         </Link>
       </div>

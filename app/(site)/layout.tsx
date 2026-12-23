@@ -23,7 +23,7 @@ export default async function NotesLayout({
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-black/10 bg-[#F2F2F7]/95 px-4 py-2.5 backdrop-blur sm:hidden">
         <div className="flex items-center gap-3">
           <TrafficLights />
-          <Link href="/notes" className="text-[13px] font-semibold tracking-tight text-gray-900">
+          <Link href="/notes" className="text-[15px] font-semibold tracking-tight text-gray-900">
             {fullTitle}
           </Link>
         </div>

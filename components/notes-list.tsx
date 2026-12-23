@@ -48,7 +48,7 @@ export function NotesList({
     const href = `/notes/${note.slug}`;
     return (
       <Link href={href} className={rowClass(pathname === href)}>
-        <span className="block truncate text-[13px] font-semibold leading-snug text-gray-900">
+        <span className="block truncate text-[15px] font-semibold leading-snug text-gray-900">
           {note.titles[locale]}
         </span>
         <span className="mt-0.5 block truncate text-[12px] leading-snug text-gray-500">
@@ -61,7 +61,7 @@ export function NotesList({
 
   const Section = ({ title, rows }: { title: string; rows: NoteRow[] }) => (
     <section>
-      <h2 className="border-b border-black/10 px-3 pb-2 text-[16px] font-bold tracking-tight text-gray-900">
+      <h2 className="border-b border-black/10 px-3 pb-2 text-[18px] font-bold tracking-tight text-gray-900">
         {title}
       </h2>
       <div className="mx-2">
@@ -76,12 +76,12 @@ export function NotesList({
     <nav className="flex flex-col pb-3">
       {showAbout && (
         <Link href="/notes" className={pillClass(pathname === "/notes")}>
-          <span className="truncate text-[13px] font-semibold leading-snug text-gray-900">{t.about}</span>
+          <span className="truncate text-[15px] font-semibold leading-snug text-gray-900">{t.about}</span>
         </Link>
       )}
       {/* つぶやき（ちょっと思ったこと）。PC・モバイルともに一覧の上に置く */}
       <Link href="/tsubuyaki" className={pillClass(pathname === "/tsubuyaki")}>
-        <span className="truncate text-[13px] font-semibold leading-snug text-gray-900">{t.tsubuyaki}</span>
+        <span className="truncate text-[15px] font-semibold leading-snug text-gray-900">{t.tsubuyaki}</span>
       </Link>
 
       {pinned.length > 0 && <Section title={t.pinned} rows={pinned} />}
